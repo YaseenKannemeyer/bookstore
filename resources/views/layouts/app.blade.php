@@ -27,6 +27,8 @@
     <a href="/books">All Books</a>
     {{-- Task 2: Using the named route() helper --}}
     <a href="{{ route('contact') }}">Contact Us</a>
+    <a href="/restricted?age=20">Restricted (age=20)</a>
+   
 </nav>
 
 <div class="container">

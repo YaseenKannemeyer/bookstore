@@ -16,12 +16,5 @@
     <p>📞 Phone: +27 21 000 0000</p>
     <p>📍 Address: 1 Book Street, Cape Town, 8001</p>
 
-    {{-- Task 2: Demonstrating route() helper usage --}}
-    <div class="url-demo">
-        <strong>Named route demo:</strong><br>
-        This page URL was generated using:<br>
-        <code>{{ "{{ route('contact') }}" }}</code><br>
-        which resolves to: <strong>{{ route('contact') }}</strong>
-    </div>
 </div>
 @endsection
