@@ -1,58 +1,228 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel Setup Cheat Sheet
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+---
 
-## About Laravel
-
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Create Project
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer create-project laravel/laravel myapp
+cd myapp
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## Configure Database (XAMPP) → `.env`
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=bookstore
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Generate Files
 
-## Security Vulnerabilities
+```bash
+php artisan make:controller BookController
+php artisan make:middleware CheckAge
+php artisan make:model Book
+php artisan make:migration create_books_table
+php artisan make:seeder BookSeeder
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
 
-## License
+## File Structure
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```
+app/Http/Controllers/BookController.php
+app/Http/Middleware/CheckAgeMiddleware.php
+app/Models/Book.php
+database/migrations/...create_books_table.php
+database/seeders/BookSeeder.php
+resources/views/books.blade.php
+resources/views/book-details.blade.php
+resources/views/layouts/app.blade.php
+routes/web.php
+bootstrap/app.php          ← Laravel 11 middleware
+```
+
+---
+
+## Routes → `web.php`
+
+```php
+use App\Http\Controllers\BookController;
+
+Route::get('/', fn() => view('welcome'));
+
+Route::get('/contact', fn() => view('contact'))->name('contact');
+
+Route::get('/books', [BookController::class, 'index']);
+Route::get('/books/{id}', [BookController::class, 'show']);
+Route::get('/books/{id}/{category?}', [BookController::class, 'show']);
+
+Route::get('/restricted', fn() => view('restricted'))
+    ->middleware('check.age');
+```
+
+---
+
+## Middleware
+
+### Logic
+
+```php
+public function handle(Request $request, Closure $next): Response
+{
+    if ((int) $request->query('age') < 18) {
+        return redirect('/')->with('error', 'Must be 18+');
+    }
+    return $next($request);
+}
+```
+
+### Register (Laravel 11 → `bootstrap/app.php`)
+
+```php
+->withMiddleware(function (Middleware $middleware) {
+    $middleware->alias([
+        'check.age' => CheckAgeMiddleware::class,
+    ]);
+})
+```
+
+---
+
+## Controller
+
+```php
+use App\Models\Book;
+use Illuminate\Http\Request;
+
+public function index(Request $request)
+{
+    $books = Book::all();
+    return view('books', compact('books'));
+}
+
+public function show($id, $category = null)
+{
+    $book = Book::findOrFail($id);
+    return view('book-details', compact('book', 'category'));
+}
+```
+
+---
+
+## Model
+
+```php
+class Book extends Model
+{
+    protected $fillable = ['title', 'author', 'category', 'price'];
+}
+```
+
+---
+
+## Eloquent
+
+```php
+Book::all();
+Book::findOrFail($id);
+Book::where('category', $cat)->get();
+Book::select('category')->distinct()->pluck('category');
+```
+
+---
+
+## Blade
+
+### Layout (child view)
+
+```blade
+@extends('layouts.app')
+
+@section('title', 'Books')
+
+@section('content')
+@endsection
+```
+
+### Layout file (parent)
+
+```blade
+@yield('content')
+@stack('styles')
+```
+
+### Output & directives
+
+```blade
+{{ $book->title }}
+{!! $html !!}
+
+@foreach($books as $book)
+@endforeach
+
+@if($condition)
+@endif
+```
+
+### Routes in Blade
+
+```blade
+{{ route('contact') }}
+{{ route('book.show', ['id' => 1]) }}
+```
+
+### Flash message
+
+```blade
+@if(session('error'))
+    <div>{{ session('error') }}</div>
+@endif
+```
+
+### Passing data
+
+```php
+return view('books', compact('books'));
+return view('books')->with('books', $books);
+return view('books', ['books' => $books]);
+```
+
+---
+
+## Migrations
+
+```bash
+php artisan migrate
+php artisan migrate:rollback
+php artisan migrate:fresh --seed
+```
+
+---
+
+## Seeders
+
+```bash
+php artisan db:seed --class=BookSeeder
+php artisan db:seed
+```
+
+---
+
+## Tips
+
+- Always use `php artisan make:*` to generate files — never create them manually.
+- Use `findOrFail()` instead of `find()` to automatically return a 404 when a record doesn't exist.
+- Use named routes (`->name('...')`) and reference them with `route()` so URLs never break on path changes.
+- Use middleware for access control — keep that logic out of controllers.
+- Use `compact()` for clean, concise data passing to views.
